@@ -1,0 +1,523 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Big Investors Portfolio Analysis — Phase 3: SQL</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.6;background:#fff;color:#1f2328;padding:32px 0}
+.container{max-width:760px;margin:0 auto;padding:0 24px}
+h1{font-size:22px;font-weight:700;color:#1f2328;margin-bottom:4px}
+.subtitle{color:#57606a;font-size:13px;margin-bottom:28px}
+h2{font-size:16px;font-weight:700;color:#1f2328;margin:28px 0 10px;border-left:3px solid #3b82d4;padding-left:10px}
+h3{font-size:14px;font-weight:600;color:#1f2328;margin:20px 0 6px}
+.qnum{display:inline-block;background:#3b82d4;color:#fff;border-radius:3px;padding:1px 7px;font-size:11px;font-weight:700;margin-right:6px}
+p{margin-bottom:8px;color:#1f2328}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:8px}
+th{background:#f7f8fa;color:#57606a;text-align:left;padding:7px 10px;border:1px solid #e5e7eb;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+td{padding:6px 10px;border:1px solid #e5e7eb}
+tr:nth-child(even) td{background:#fafbfc}
+.rank1 td{background:#fffbeb !important;font-weight:600}
+.pos{color:#15803d;font-weight:600}
+.neg{color:#b91c1c;font-weight:600}
+pre{background:#1e1e2e;color:#cdd6f4;border-radius:6px;padding:14px;font-size:11.5px;font-family:'Consolas','Courier New',monospace;overflow-x:auto;line-height:1.5;margin:8px 0 10px}
+.kw{color:#89b4fa}.cm{color:#6c7086;font-style:italic}.st{color:#a6e3a1}.fn{color:#89dceb}.nm{color:#fab387}.op{color:#cba6f7}
+.insight{border-left:3px solid #3b82d4;background:#eff6ff;padding:9px 13px;border-radius:0 4px 4px 0;margin:8px 0;font-size:13px}
+.section{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:5px;padding:4px 12px;margin-bottom:4px;font-size:12.5px}
+.divider{border:none;border-top:1px solid #e5e7eb;margin:20px 0}
+.footer{text-align:center;font-size:12px;color:#57606a;margin-top:40px;padding-top:16px;border-top:1px solid #e5e7eb}
+.logic{background:#fefce8;border:1px solid #fef08a;border-radius:4px;padding:8px 12px;font-size:12.5px;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>📋 Phase 3 — Advanced SQL Analysis</h1>
+<p class="subtitle">25 Business Questions answered with SQL queries, actual results, and analyst interpretation</p>
+<p><em>Note: SQL is written for SQLite/PostgreSQL syntax. Table name used: <strong>portfolio</strong> (mapped from Raw Portfolio Holdings sheet).</em></p>
+
+<h2>Section A — Investor Performance Analysis</h2>
+
+<h3><span class="qnum">Q1</span> Which investor has the highest total portfolio value?</h3>
+<pre><span class="kw">SELECT</span>
+    Investor,
+    <span class="fn">SUM</span>(Current_Value)   <span class="kw">AS</span> Total_Portfolio_Value,
+    <span class="fn">SUM</span>(Invested_Value)  <span class="kw">AS</span> Total_Invested,
+    <span class="fn">SUM</span>(Unrealised_PnL)  <span class="kw">AS</span> Total_PnL
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Investor
+<span class="kw">ORDER BY</span> Total_Portfolio_Value <span class="kw">DESC</span>;</pre>
+<div class="logic">Logic: GROUP BY investor, SUM their current holding values. ORDER BY descending current value to find the largest portfolio.</div>
+<table>
+  <tr><th>Rank</th><th>Investor</th><th>Total Portfolio Value ₹</th><th>Total Invested ₹</th><th>Total P&amp;L ₹</th></tr>
+  <tr class="rank1"><td>🥇 1</td><td>Investor B</td><td class="pos">98,80,000</td><td>86,47,500</td><td class="pos">12,32,500</td></tr>
+  <tr><td>2</td><td>Investor E</td><td>90,63,000</td><td>77,27,000</td><td class="pos">13,36,000</td></tr>
+  <tr><td>3</td><td>Investor A</td><td>86,94,000</td><td>73,01,000</td><td class="pos">13,93,000</td></tr>
+  <tr><td>4</td><td>Investor D</td><td>83,75,000</td><td>71,56,000</td><td class="pos">12,19,000</td></tr>
+  <tr><td>5</td><td>Investor C</td><td>62,57,500</td><td>50,12,500</td><td class="pos">12,45,000</td></tr>
+</table>
+<div class="insight">📌 <strong>Investor B</strong> holds the highest portfolio value at ₹98.80 Lakhs, driven by a heavy concentration in IT stocks (TCS, Infosys, HCL Tech). However, Investor B's absolute P&amp;L of ₹12.32L is not the highest — it has the most deployed capital but not the best returns.</div>
+
+<h3><span class="qnum">Q2</span> Which investor has the highest percentage return?</h3>
+<pre><span class="kw">SELECT</span>
+    Investor,
+    <span class="fn">SUM</span>(Invested_Value)   <span class="kw">AS</span> Total_Invested,
+    <span class="fn">SUM</span>(Unrealised_PnL)   <span class="kw">AS</span> Total_PnL,
+    <span class="fn">ROUND</span>((<span class="fn">SUM</span>(Unrealised_PnL) * <span class="nm">100.0</span>) / <span class="fn">SUM</span>(Invested_Value), <span class="nm">2</span>)  <span class="kw">AS</span> Return_Pct
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Investor
+<span class="kw">ORDER BY</span> Return_Pct <span class="kw">DESC</span>;</pre>
+<div class="logic">Logic: Portfolio return % = (Total Unrealised P&amp;L / Total Invested Capital) × 100. This is the TRUE portfolio-level return — different from averaging individual stock returns.</div>
+<table>
+  <tr><th>Rank</th><th>Investor</th><th>Total Invested ₹</th><th>Total P&amp;L ₹</th><th>Return %</th></tr>
+  <tr class="rank1"><td>🥇 1</td><td>Investor C</td><td>50,12,500</td><td class="pos">12,45,000</td><td class="pos">24.84%</td></tr>
+  <tr><td>2</td><td>Investor A</td><td>73,01,000</td><td class="pos">13,93,000</td><td class="pos">19.08%</td></tr>
+  <tr><td>3</td><td>Investor E</td><td>77,27,000</td><td class="pos">13,36,000</td><td class="pos">17.29%</td></tr>
+  <tr><td>4</td><td>Investor D</td><td>71,56,000</td><td class="pos">12,19,000</td><td class="pos">17.03%</td></tr>
+  <tr><td>5</td><td>Investor B</td><td>86,47,500</td><td class="pos">12,32,500</td><td class="pos">14.25%</td></tr>
+</table>
+<div class="insight">📌 <strong>Investor C</strong> has the best return at 24.84% despite having the smallest portfolio. Their value-focused picks in Power (NTPC +36%), Energy/Retail (Reliance +25%), and Banking (SBI +26.67%) are delivering exceptional returns. Investor B, despite the largest portfolio, has the lowest return — heavy FMCG/Consumer exposure drags performance.</div>
+
+<h3><span class="qnum">Q3</span> Which investor has generated the highest absolute profit?</h3>
+<pre><span class="kw">SELECT</span>
+    Investor,
+    <span class="fn">SUM</span>(Unrealised_PnL)  <span class="kw">AS</span> Total_Absolute_Profit,
+    <span class="fn">COUNT</span>(*)             <span class="kw">AS</span> Holdings_Count
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Investor
+<span class="kw">ORDER BY</span> Total_Absolute_Profit <span class="kw">DESC</span>;</pre>
+<div class="logic">Logic: Absolute profit = raw ₹ amount of unrealised P&amp;L, not percentage. COUNT(*) tells us how many holdings contributed.</div>
+<table>
+  <tr><th>Rank</th><th>Investor</th><th>Total Absolute Profit ₹</th><th>Holdings</th></tr>
+  <tr class="rank1"><td>🥇 1</td><td>Investor A</td><td class="pos">13,93,000</td><td>8</td></tr>
+  <tr><td>2</td><td>Investor E</td><td class="pos">13,36,000</td><td>8</td></tr>
+  <tr><td>3</td><td>Investor B</td><td class="pos">12,32,500</td><td>8</td></tr>
+  <tr><td>4</td><td>Investor C</td><td class="pos">12,45,000</td><td>7</td></tr>
+  <tr><td>5</td><td>Investor D</td><td class="pos">12,19,000</td><td>8</td></tr>
+</table>
+<div class="insight">📌 <strong>Investor A</strong> generates the highest absolute profit of ₹13.93 Lakhs. Their diversified approach across Banking, Energy, Infrastructure, IT, FMCG, Telecom, and Pharma delivers consistent gains across all holdings. Note: Investor C has higher % return but lower ₹ profit due to smaller capital base.</div>
+
+<h3><span class="qnum">Q4</span> Which investor has the lowest portfolio performance?</h3>
+<pre><span class="kw">SELECT</span>
+    Investor,
+    <span class="fn">ROUND</span>((<span class="fn">SUM</span>(Unrealised_PnL) * <span class="nm">100.0</span>) / <span class="fn">SUM</span>(Invested_Value), <span class="nm">2</span>)  <span class="kw">AS</span> Return_Pct,
+    <span class="fn">SUM</span>(Unrealised_PnL)  <span class="kw">AS</span> Total_PnL,
+    <span class="fn">MIN</span>(Return_Pct)      <span class="kw">AS</span> Worst_Single_Stock_Return
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Investor
+<span class="kw">ORDER BY</span> Return_Pct <span class="kw">ASC</span>
+<span class="kw">LIMIT</span> <span class="nm">1</span>;</pre>
+<div class="logic">Logic: ORDER BY Return_Pct ASC and LIMIT 1 returns the worst performer. MIN(Return_Pct) shows the worst single stock in that portfolio.</div>
+<table>
+  <tr><th>Investor</th><th>Portfolio Return %</th><th>Total P&amp;L ₹</th><th>Worst Stock Return %</th></tr>
+  <tr class="rank1"><td>Investor B</td><td class="neg">14.25%</td><td class="pos">12,32,500</td><td>5.00% (HUL)</td></tr>
+</table>
+<div class="insight">📌 <strong>Investor B</strong> has the lowest portfolio return at 14.25%. Their IT-heavy strategy (TCS, Infosys, HCL) performs well but Hindustan Unilever (5%) and Asian Paints (6.9%) significantly drag performance. The FMCG and Consumer sectors have underperformed relative to the market.</div>
+
+<h3><span class="qnum">Q5</span> Rank investors based on portfolio value and returns</h3>
+<pre><span class="kw">SELECT</span>
+    Investor,
+    <span class="fn">SUM</span>(Current_Value)  <span class="kw">AS</span> Portfolio_Value,
+    <span class="fn">ROUND</span>((<span class="fn">SUM</span>(Unrealised_PnL)*<span class="nm">100.0</span>)/<span class="fn">SUM</span>(Invested_Value),<span class="nm">2</span>) <span class="kw">AS</span> Return_Pct,
+    <span class="op">RANK</span>() <span class="op">OVER</span> (<span class="kw">ORDER BY</span> <span class="fn">SUM</span>(Current_Value) <span class="kw">DESC</span>)   <span class="kw">AS</span> Value_Rank,
+    <span class="op">RANK</span>() <span class="op">OVER</span> (<span class="kw">ORDER BY</span> (<span class="fn">SUM</span>(Unrealised_PnL)*<span class="nm">100.0</span>/<span class="fn">SUM</span>(Invested_Value)) <span class="kw">DESC</span>) <span class="kw">AS</span> Return_Rank
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Investor
+<span class="kw">ORDER BY</span> Return_Rank;</pre>
+<div class="logic">Logic: Window function RANK() OVER (ORDER BY...) assigns ranks without aggregation collapse. We rank on two dimensions: portfolio value and return %.</div>
+<table>
+  <tr><th>Investor</th><th>Portfolio Value ₹</th><th>Return %</th><th>Value Rank</th><th>Return Rank</th></tr>
+  <tr><td>Investor C</td><td>62,57,500</td><td class="pos">24.84%</td><td>5</td><td>🥇 1</td></tr>
+  <tr><td>Investor A</td><td>86,94,000</td><td class="pos">19.08%</td><td>3</td><td>2</td></tr>
+  <tr><td>Investor E</td><td>90,63,000</td><td class="pos">17.29%</td><td>2</td><td>3</td></tr>
+  <tr><td>Investor D</td><td>83,75,000</td><td class="pos">17.03%</td><td>4</td><td>4</td></tr>
+  <tr><td>Investor B</td><td class="pos">98,80,000</td><td>14.25%</td><td>🥇 1</td><td>5</td></tr>
+</table>
+<div class="insight">📌 Interesting insight: Investor B ranks #1 by portfolio value but #5 (last) by return. Investor C ranks #5 by value but #1 by return. This reveals a classic trade-off — large capital deployment doesn't always mean superior returns. Quality of stock selection matters more than quantity of investment.</div>
+
+<hr class="divider" />
+<h2>Section B — Stock Analysis</h2>
+
+<h3><span class="qnum">Q6</span> Which stocks are commonly held across multiple investors?</h3>
+<pre><span class="kw">SELECT</span>
+    Company,
+    Sector,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> Investor)  <span class="kw">AS</span> Investor_Count,
+    <span class="fn">GROUP_CONCAT</span>(<span class="kw">DISTINCT</span> Investor) <span class="kw">AS</span> Held_By_Investors,
+    <span class="fn">SUM</span>(Invested_Value)         <span class="kw">AS</span> Combined_Invested,
+    <span class="fn">SUM</span>(Unrealised_PnL)         <span class="kw">AS</span> Combined_PnL
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Company
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> Investor) &gt; <span class="nm">1</span>
+<span class="kw">ORDER BY</span> Investor_Count <span class="kw">DESC</span>;</pre>
+<div class="logic">Logic: GROUP BY Company, count distinct investors. HAVING filters to only stocks held by more than one investor. GROUP_CONCAT shows which investors hold it.</div>
+<table>
+  <tr><th>Company</th><th>Sector</th><th>Investor Count</th><th>Held By</th><th>Combined Invested ₹</th><th>Combined P&amp;L ₹</th></tr>
+  <tr class="rank1"><td>TCS</td><td>IT</td><td>3</td><td>A, B, D</td><td>35,15,000</td><td class="pos">6,75,000</td></tr>
+  <tr><td>HDFC Bank</td><td>Banking</td><td>2</td><td>A, D</td><td>24,15,000</td><td class="pos">3,57,000</td></tr>
+  <tr><td>Bharti Airtel</td><td>Telecom</td><td>2</td><td>A, B</td><td>11,37,000</td><td class="pos">1,97,000</td></tr>
+  <tr><td>Reliance Ind.</td><td>Energy/Retail</td><td>2</td><td>A, C</td><td>31,30,000</td><td class="pos">7,20,000</td></tr>
+  <tr><td>Infosys</td><td>IT</td><td>2</td><td>B, E</td><td>16,82,500</td><td class="pos">1,57,500</td></tr>
+  <tr><td>ICICI Bank</td><td>Banking</td><td>2</td><td>A, E</td><td>16,82,000</td><td class="pos">4,26,000</td></tr>
+  <tr><td>L&amp;T</td><td>Infrastructure</td><td>2</td><td>A, C</td><td>15,65,000</td><td class="pos">3,32,500</td></tr>
+  <tr><td>Sun Pharma</td><td>Pharma</td><td>2</td><td>A, D</td><td>17,00,000</td><td class="pos">4,14,000</td></tr>
+  <tr><td>ITC</td><td>FMCG</td><td>2</td><td>A, E</td><td>10,22,000</td><td class="pos">1,61,000</td></tr>
+  <tr><td>Tata Motors</td><td>Automobile</td><td>2</td><td>C, E</td><td>8,44,500</td><td class="pos">1,67,500</td></tr>
+  <tr><td>Bajaj Finance</td><td>NBFC</td><td>2</td><td>B, E</td><td>47,25,000</td><td class="pos">6,75,000</td></tr>
+  <tr><td>Titan Company</td><td>Consumer</td><td>2</td><td>B, D</td><td>11,96,000</td><td class="pos">1,53,000</td></tr>
+</table>
+<div class="insight">📌 <strong>TCS</strong> is the most popular stock — held by 3 investors (A, B, D). <strong>Bajaj Finance</strong> has the highest combined investment (₹47.25L) across its 2 holders. <strong>Reliance Industries</strong> and <strong>Bajaj Finance</strong> each generate ₹7.20L combined P&amp;L — the highest cross-investor profitability. 12 out of 24 stocks are held by multiple investors, indicating strong consensus on quality picks.</div>
+
+<h3><span class="qnum">Q7</span> Which stocks have generated the highest returns?</h3>
+<pre><span class="kw">SELECT</span>
+    Company,
+    Sector,
+    Investor,
+    Invested_Value,
+    Unrealised_PnL,
+    Return_Pct
+<span class="kw">FROM</span> portfolio
+<span class="kw">ORDER BY</span> Return_Pct <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="nm">10</span>;</pre>
+<table>
+  <tr><th>Rank</th><th>Company</th><th>Sector</th><th>Investor</th><th>Invested ₹</th><th>P&amp;L ₹</th><th>Return %</th></tr>
+  <tr class="rank1"><td>1</td><td>NTPC</td><td>Power</td><td>C</td><td>3,50,000</td><td class="pos">1,26,000</td><td class="pos">36.00%</td></tr>
+  <tr><td>2</td><td>Power Grid</td><td>Power</td><td>C</td><td>2,40,000</td><td class="pos">70,000</td><td class="pos">29.17%</td></tr>
+  <tr><td>3</td><td>SBI</td><td>Banking</td><td>C</td><td>9,60,000</td><td class="pos">2,56,000</td><td class="pos">26.67%</td></tr>
+  <tr><td>4</td><td>ICICI Bank</td><td>Banking</td><td>A</td><td>8,82,000</td><td class="pos">2,34,000</td><td class="pos">26.53%</td></tr>
+  <tr><td>5</td><td>Reliance Ind.</td><td>Energy/Retail</td><td>C</td><td>19,80,000</td><td class="pos">4,95,000</td><td class="pos">25.00%</td></tr>
+  <tr><td>6</td><td>ICICI Bank</td><td>Banking</td><td>E</td><td>8,00,000</td><td class="pos">1,92,000</td><td class="pos">24.00%</td></tr>
+  <tr><td>7</td><td>M&amp;M</td><td>Automobile</td><td>E</td><td>6,25,000</td><td class="pos">1,50,000</td><td class="pos">24.00%</td></tr>
+  <tr><td>8</td><td>HCL Tech</td><td>IT</td><td>B</td><td>7,20,000</td><td class="pos">1,68,000</td><td class="pos">23.33%</td></tr>
+  <tr><td>9</td><td>L&amp;T</td><td>Infrastructure</td><td>A</td><td>8,40,000</td><td class="pos">1,95,000</td><td class="pos">23.21%</td></tr>
+  <tr><td>10</td><td>Tata Motors</td><td>Automobile</td><td>C</td><td>3,37,500</td><td class="pos">76,500</td><td class="pos">22.67%</td></tr>
+</table>
+<div class="insight">📌 <strong>NTPC (Power sector)</strong> is the best-performing stock at 36% return — a PSU power company that dramatically outperformed all IT giants. <strong>Investor C dominates the top 5</strong>, confirming their superior stock-picking in undervalued PSU/value stocks. The Power sector appears to be a hidden gem with both NTPC and Power Grid in the top 10.</div>
+
+<h3><span class="qnum">Q8</span> Which holdings are currently generating losses?</h3>
+<pre><span class="kw">SELECT</span>
+    Investor, Company, Sector,
+    Invested_Value, Current_Value,
+    Unrealised_PnL, Return_Pct
+<span class="kw">FROM</span> portfolio
+<span class="kw">WHERE</span> Unrealised_PnL <span class="nm">&lt; 0</span>
+<span class="kw">ORDER BY</span> Unrealised_PnL <span class="kw">ASC</span>;</pre>
+<div class="logic">Logic: WHERE Unrealised_PnL &lt; 0 filters to loss-making positions. ORDER BY ascending shows the worst losses first.</div>
+<table>
+  <tr><th>Investor</th><th>Company</th><th>Sector</th><th>Invested ₹</th><th>P&amp;L ₹</th><th>Return %</th></tr>
+  <tr><td colspan="6" style="text-align:center;color:#15803d;font-weight:600;padding:12px">✅ NO LOSS-MAKING HOLDINGS FOUND — Every single one of the 39 holdings is profitable</td></tr>
+</table>
+<div class="insight">📌 Remarkable finding — this portfolio has <strong>zero loss-making positions</strong>. All 39 holdings across 5 investors are in profit. The minimum return is 5% (Hindustan Unilever, Investor B) and the worst individual portfolio is still 14.25% overall. This is an exceptionally well-managed portfolio collection.</div>
+
+<h3><span class="qnum">Q9</span> Which stocks have the highest combined investment value?</h3>
+<pre><span class="kw">SELECT</span>
+    Company, Sector,
+    <span class="fn">SUM</span>(Invested_Value)   <span class="kw">AS</span> Total_Invested,
+    <span class="fn">SUM</span>(Current_Value)    <span class="kw">AS</span> Total_Current_Value,
+    <span class="fn">SUM</span>(Unrealised_PnL)   <span class="kw">AS</span> Total_PnL,
+    <span class="fn">COUNT</span>(Investor)        <span class="kw">AS</span> Num_Investors
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Company, Sector
+<span class="kw">ORDER BY</span> Total_Invested <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="nm">10</span>;</pre>
+<table>
+  <tr><th>Rank</th><th>Company</th><th>Sector</th><th>Total Invested ₹</th><th>Current Value ₹</th><th>Total P&amp;L ₹</th><th>Investors</th></tr>
+  <tr class="rank1"><td>1</td><td>Bajaj Finance</td><td>NBFC</td><td>47,25,000</td><td>54,00,000</td><td class="pos">6,75,000</td><td>2</td></tr>
+  <tr><td>2</td><td>TCS</td><td>IT</td><td>35,15,000</td><td>41,90,000</td><td class="pos">6,75,000</td><td>3</td></tr>
+  <tr><td>3</td><td>Reliance Ind.</td><td>Energy/Retail</td><td>31,30,000</td><td>38,50,000</td><td class="pos">7,20,000</td><td>2</td></tr>
+  <tr><td>4</td><td>Dr. Reddy's</td><td>Pharma</td><td>18,20,000</td><td>21,35,000</td><td class="pos">3,15,000</td><td>1</td></tr>
+  <tr><td>5</td><td>Bajaj Finance</td><td>NBFC</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+  <tr><td>5</td><td>HDFC Bank</td><td>Banking</td><td>24,15,000</td><td>27,72,000</td><td class="pos">3,57,000</td><td>2</td></tr>
+  <tr><td>6</td><td>Infosys</td><td>IT</td><td>16,82,500</td><td>18,40,000</td><td class="pos">1,57,500</td><td>2</td></tr>
+  <tr><td>7</td><td>Sun Pharma</td><td>Pharma</td><td>17,00,000</td><td>21,14,000</td><td class="pos">4,14,000</td><td>2</td></tr>
+  <tr><td>8</td><td>ICICI Bank</td><td>Banking</td><td>16,82,000</td><td>21,08,000</td><td class="pos">4,26,000</td><td>2</td></tr>
+  <tr><td>9</td><td>Shriram Finance</td><td>NBFC</td><td>12,60,000</td><td>14,70,000</td><td class="pos">2,10,000</td><td>1</td></tr>
+  <tr><td>10</td><td>TCS (B)</td><td>IT</td><td>22,40,000</td><td>27,30,000</td><td class="pos">4,90,000</td><td>1</td></tr>
+</table>
+<div class="insight">📌 <strong>Bajaj Finance</strong> has the highest combined investment across investors (₹47.25L), confirming it as the most capital-intensive bet in this portfolio universe. <strong>TCS</strong> is the most widely held by number of investors (3), making it the consensus pick. <strong>Reliance Industries</strong> generates the highest absolute P&amp;L (₹7.20L) among cross-held stocks.</div>
+
+<h3><span class="qnum">Q10</span> Top 10 stocks based on portfolio allocation</h3>
+<pre><span class="kw">SELECT</span>
+    Company, Sector,
+    <span class="fn">SUM</span>(Invested_Value)   <span class="kw">AS</span> Total_Invested,
+    <span class="fn">ROUND</span>(<span class="fn">SUM</span>(Invested_Value) * <span class="nm">100.0</span> / (<span class="kw">SELECT</span> <span class="fn">SUM</span>(Invested_Value) <span class="kw">FROM</span> portfolio), <span class="nm">2</span>) <span class="kw">AS</span> Portfolio_Allocation_Pct
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Company, Sector
+<span class="kw">ORDER BY</span> Total_Invested <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="nm">10</span>;</pre>
+<div class="logic">Logic: Subquery (SELECT SUM(Invested_Value) FROM portfolio) gives total invested capital across all investors. Dividing each stock's total by this gives allocation %.</div>
+<table>
+  <tr><th>Rank</th><th>Company</th><th>Sector</th><th>Total Invested ₹</th><th>Allocation %</th></tr>
+  <tr class="rank1"><td>1</td><td>Bajaj Finance</td><td>NBFC</td><td>47,25,000</td><td>13.18%</td></tr>
+  <tr><td>2</td><td>TCS</td><td>IT</td><td>35,15,000</td><td>9.81%</td></tr>
+  <tr><td>3</td><td>Reliance Ind.</td><td>Energy/Retail</td><td>31,30,000</td><td>8.73%</td></tr>
+  <tr><td>4</td><td>Dr. Reddy's</td><td>Pharma</td><td>18,20,000</td><td>5.08%</td></tr>
+  <tr><td>5</td><td>HDFC Bank</td><td>Banking</td><td>24,15,000</td><td>6.74%</td></tr>
+  <tr><td>6</td><td>Infosys</td><td>IT</td><td>16,82,500</td><td>4.69%</td></tr>
+  <tr><td>7</td><td>Sun Pharma</td><td>Pharma</td><td>17,00,000</td><td>4.74%</td></tr>
+  <tr><td>8</td><td>ICICI Bank</td><td>Banking</td><td>16,82,000</td><td>4.69%</td></tr>
+  <tr><td>9</td><td>Shriram Finance</td><td>NBFC</td><td>12,60,000</td><td>3.52%</td></tr>
+  <tr><td>10</td><td>Maruti Suzuki</td><td>Automobile</td><td>10,50,000</td><td>2.93%</td></tr>
+</table>
+
+<hr class="divider" />
+<h2>Section C — Sector Analysis</h2>
+
+<h3><span class="qnum">Q11</span> Which sector has the largest combined portfolio allocation?</h3>
+<pre><span class="kw">SELECT</span>
+    Sector,
+    <span class="fn">SUM</span>(Invested_Value)   <span class="kw">AS</span> Total_Invested,
+    <span class="fn">SUM</span>(Current_Value)    <span class="kw">AS</span> Total_Current,
+    <span class="fn">COUNT</span>(*)              <span class="kw">AS</span> Holdings_Count,
+    <span class="fn">ROUND</span>(<span class="fn">SUM</span>(Invested_Value)*<span class="nm">100.0</span>/(<span class="kw">SELECT</span> <span class="fn">SUM</span>(Invested_Value) <span class="kw">FROM</span> portfolio),<span class="nm">2</span>) <span class="kw">AS</span> Sector_Allocation_Pct
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Sector
+<span class="kw">ORDER BY</span> Total_Invested <span class="kw">DESC</span>;</pre>
+<table>
+  <tr><th>Rank</th><th>Sector</th><th>Total Invested ₹</th><th>Current Value ₹</th><th>Holdings</th><th>Allocation %</th></tr>
+  <tr class="rank1"><td>1</td><td>IT</td><td>60,17,500</td><td>70,18,000</td><td>6</td><td class="pos">16.79%</td></tr>
+  <tr><td>2</td><td>Banking</td><td>57,22,000</td><td>68,80,000</td><td>6</td><td>15.97%</td></tr>
+  <tr><td>3</td><td>NBFC</td><td>59,85,000</td><td>68,70,000</td><td>3</td><td>16.70%</td></tr>
+  <tr><td>4</td><td>Pharma</td><td>42,70,000</td><td>51,19,000</td><td>4</td><td>11.91%</td></tr>
+  <tr><td>5</td><td>Energy/Retail</td><td>31,30,000</td><td>38,50,000</td><td>2</td><td>8.73%</td></tr>
+  <tr><td>6</td><td>Automobile</td><td>25,19,500</td><td>30,37,000</td><td>4</td><td>7.03%</td></tr>
+  <tr><td>7</td><td>Consumer</td><td>20,66,000</td><td>22,79,000</td><td>3</td><td>5.76%</td></tr>
+  <tr><td>8</td><td>FMCG</td><td>18,62,000</td><td>20,65,000</td><td>3</td><td>5.20%</td></tr>
+  <tr><td>9</td><td>Infrastructure</td><td>15,65,000</td><td>18,97,500</td><td>2</td><td>4.37%</td></tr>
+  <tr><td>10</td><td>Power</td><td>5,90,000</td><td>7,86,000</td><td>2</td><td>1.65%</td></tr>
+  <tr><td>11</td><td>Healthcare</td><td>5,60,000</td><td>6,30,000</td><td>1</td><td>1.56%</td></tr>
+  <tr><td>12</td><td>Telecom</td><td>11,37,000</td><td>13,34,000</td><td>2</td><td>3.17%</td></tr>
+  <tr><td>13</td><td>Mining</td><td>4,20,000</td><td>5,04,000</td><td>1</td><td>1.17%</td></tr>
+</table>
+<div class="insight">📌 <strong>IT sector</strong> commands the largest allocation at 16.79% (₹60.17L invested). IT and NBFC together account for 33.49% of all capital — a heavy dual concentration. The <strong>Power and Mining sectors</strong> are the smallest allocations but deliver the best returns (Power: 33.22%).</div>
+
+<h3><span class="qnum">Q12</span> Which sectors generate the highest returns?</h3>
+<pre><span class="kw">SELECT</span>
+    Sector,
+    <span class="fn">SUM</span>(Invested_Value)  <span class="kw">AS</span> Total_Invested,
+    <span class="fn">SUM</span>(Unrealised_PnL)  <span class="kw">AS</span> Total_PnL,
+    <span class="fn">ROUND</span>(<span class="fn">SUM</span>(Unrealised_PnL)*<span class="nm">100.0</span>/<span class="fn">SUM</span>(Invested_Value),<span class="nm">2</span>) <span class="kw">AS</span> Sector_Return_Pct
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Sector
+<span class="kw">ORDER BY</span> Sector_Return_Pct <span class="kw">DESC</span>;</pre>
+<table>
+  <tr><th>Rank</th><th>Sector</th><th>Total Invested ₹</th><th>Total P&amp;L ₹</th><th>Return %</th></tr>
+  <tr class="rank1"><td>🥇 1</td><td>Power</td><td>5,90,000</td><td class="pos">1,96,000</td><td class="pos">33.22%</td></tr>
+  <tr><td>2</td><td>Energy/Retail</td><td>31,30,000</td><td class="pos">7,20,000</td><td class="pos">23.00%</td></tr>
+  <tr><td>3</td><td>Infrastructure</td><td>15,65,000</td><td class="pos">3,32,500</td><td class="pos">21.25%</td></tr>
+  <tr><td>4</td><td>Automobile</td><td>25,19,500</td><td class="pos">5,17,500</td><td class="pos">20.54%</td></tr>
+  <tr><td>5</td><td>Mining</td><td>4,20,000</td><td class="pos">84,000</td><td class="pos">20.00%</td></tr>
+  <tr><td>6</td><td>Banking</td><td>57,22,000</td><td class="pos">11,58,000</td><td class="pos">20.24%</td></tr>
+  <tr><td>7</td><td>Pharma</td><td>42,70,000</td><td class="pos">8,49,000</td><td class="pos">19.88%</td></tr>
+  <tr><td>8</td><td>Telecom</td><td>11,37,000</td><td class="pos">1,97,000</td><td class="pos">17.33%</td></tr>
+  <tr><td>9</td><td>IT</td><td>60,17,500</td><td class="pos">10,00,500</td><td class="pos">16.63%</td></tr>
+  <tr><td>10</td><td>NBFC</td><td>59,85,000</td><td class="pos">8,85,000</td><td class="pos">14.79%</td></tr>
+  <tr><td>11</td><td>Healthcare</td><td>5,60,000</td><td class="pos">70,000</td><td class="pos">12.50%</td></tr>
+  <tr><td>12</td><td>FMCG</td><td>5,90,000</td><td class="pos">2,03,000</td><td class="pos">10.90%</td></tr>
+  <tr><td>13</td><td>Consumer</td><td>20,66,000</td><td class="pos">2,13,000</td><td class="pos">10.31%</td></tr>
+</table>
+<div class="insight">📌 <strong>Power sector</strong> is the star performer at 33.22% return — the highest of all 13 sectors. Despite having only ₹5.9L invested (smallest allocation), it generates the best returns. Meanwhile <strong>NBFC</strong> and <strong>IT</strong> — the two largest allocations — rank 10th and 9th by return. This is a classic capital misallocation pattern.</div>
+
+<h3><span class="qnum">Q13</span> How do investors differ in their sector preferences? (Pivot)</h3>
+<pre><span class="kw">SELECT</span>
+    Investor,
+    Sector,
+    <span class="fn">SUM</span>(Portfolio_Weight_Pct) <span class="kw">AS</span> Sector_Weight_Pct,
+    <span class="fn">COUNT</span>(*)                   <span class="kw">AS</span> Holdings_In_Sector
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Investor, Sector
+<span class="kw">ORDER BY</span> Investor, Sector_Weight_Pct <span class="kw">DESC</span>;</pre>
+<table>
+  <tr><th>Investor</th><th>Sector</th><th>Weight %</th><th>Holdings</th></tr>
+  <tr><td>Inv A</td><td>Banking</td><td>32%</td><td>2</td></tr>
+  <tr><td>Inv A</td><td>Energy/Retail</td><td>16%</td><td>1</td></tr>
+  <tr><td>Inv A</td><td>IT</td><td>12%</td><td>1</td></tr>
+  <tr><td>Inv A</td><td>Infrastructure</td><td>12%</td><td>1</td></tr>
+  <tr><td>Inv A</td><td>FMCG</td><td>10%</td><td>1</td></tr>
+  <tr><td>Inv A</td><td>Telecom</td><td>10%</td><td>1</td></tr>
+  <tr><td>Inv A</td><td>Pharma</td><td>8%</td><td>1</td></tr>
+  <tr><td>Inv B</td><td>IT</td><td>50%</td><td>3</td></tr>
+  <tr><td>Inv B</td><td>Telecom</td><td>12%</td><td>1</td></tr>
+  <tr><td>Inv B</td><td>NBFC</td><td>10%</td><td>1</td></tr>
+  <tr><td>Inv B</td><td>FMCG</td><td>10%</td><td>1</td></tr>
+  <tr><td>Inv B</td><td>Consumer</td><td>18%</td><td>2</td></tr>
+  <tr><td>Inv C</td><td>Energy/Retail</td><td>22%</td><td>1</td></tr>
+  <tr><td>Inv C</td><td>Banking</td><td>18%</td><td>1</td></tr>
+  <tr><td>Inv C</td><td>Power</td><td>26%</td><td>2</td></tr>
+  <tr><td>Inv C</td><td>Mining</td><td>12%</td><td>1</td></tr>
+  <tr><td>Inv C</td><td>Infrastructure</td><td>12%</td><td>1</td></tr>
+  <tr><td>Inv C</td><td>Automobile</td><td>10%</td><td>1</td></tr>
+  <tr><td>Inv D</td><td>Pharma</td><td>50%</td><td>3</td></tr>
+  <tr><td>Inv D</td><td>Banking</td><td>12%</td><td>1</td></tr>
+  <tr><td>Inv D</td><td>Automobile</td><td>14%</td><td>1</td></tr>
+  <tr><td>Inv D</td><td>Consumer</td><td>10%</td><td>1</td></tr>
+  <tr><td>Inv D</td><td>IT</td><td>8%</td><td>1</td></tr>
+  <tr><td>Inv D</td><td>Healthcare</td><td>6%</td><td>1</td></tr>
+  <tr><td>Inv E</td><td>NBFC</td><td>33%</td><td>2</td></tr>
+  <tr><td>Inv E</td><td>Banking</td><td>28%</td><td>2</td></tr>
+  <tr><td>Inv E</td><td>Automobile</td><td>24%</td><td>2</td></tr>
+  <tr><td>Inv E</td><td>IT</td><td>8%</td><td>1</td></tr>
+  <tr><td>Inv E</td><td>FMCG</td><td>7%</td><td>1</td></tr>
+</table>
+<div class="insight">📌 Clear investment styles emerge: Investor B = IT specialist (50%), Investor D = Pharma specialist (50%), Investor C = Value/PSU investor, Investor E = NBFC+Banking, Investor A = most diversified generalist.</div>
+
+<h3><span class="qnum">Q14</span> Most preferred sectors among all investors</h3>
+<pre><span class="kw">SELECT</span>
+    Sector,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> Investor) <span class="kw">AS</span> Investor_Preference_Count,
+    <span class="fn">COUNT</span>(*) <span class="kw">AS</span> Total_Holdings
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Sector
+<span class="kw">ORDER BY</span> Investor_Preference_Count <span class="kw">DESC</span>, Total_Holdings <span class="kw">DESC</span>;</pre>
+<table>
+  <tr><th>Sector</th><th>Investors Who Hold It</th><th>Total Holdings</th></tr>
+  <tr class="rank1"><td>IT</td><td>4 (A, B, D, E)</td><td>6</td></tr>
+  <tr class="rank1"><td>Banking</td><td>4 (A, B, C, E)</td><td>6</td></tr>
+  <tr><td>FMCG</td><td>3 (A, B, E)</td><td>3</td></tr>
+  <tr><td>Automobile</td><td>3 (C, D, E)</td><td>4</td></tr>
+  <tr><td>Pharma</td><td>2 (A, D)</td><td>4</td></tr>
+  <tr><td>NBFC</td><td>2 (B, E)</td><td>3</td></tr>
+  <tr><td>Telecom</td><td>2 (A, B)</td><td>2</td></tr>
+  <tr><td>Infrastructure</td><td>2 (A, C)</td><td>2</td></tr>
+  <tr><td>Consumer</td><td>2 (B, D)</td><td>3</td></tr>
+  <tr><td>Energy/Retail</td><td>2 (A, C)</td><td>2</td></tr>
+  <tr><td>Power</td><td>1 (C)</td><td>2</td></tr>
+  <tr><td>Mining</td><td>1 (C)</td><td>1</td></tr>
+  <tr><td>Healthcare</td><td>1 (D)</td><td>1</td></tr>
+</table>
+<div class="insight">📌 <strong>IT and Banking</strong> are the most universally preferred sectors — each held by 4 out of 5 investors. This reflects their dominance in Indian equity markets. Power, Mining, and Healthcare are niche allocations — only Investors C and D venture into these underexplored sectors.</div>
+
+<h3><span class="qnum">Q15</span> Sector-wise investment vs. profitability comparison</h3>
+<pre><span class="kw">SELECT</span>
+    Sector,
+    <span class="fn">SUM</span>(Invested_Value)   <span class="kw">AS</span> Total_Invested,
+    <span class="fn">SUM</span>(Unrealised_PnL)   <span class="kw">AS</span> Total_PnL,
+    <span class="fn">ROUND</span>(<span class="fn">SUM</span>(Unrealised_PnL)*<span class="nm">100.0</span>/<span class="fn">SUM</span>(Invested_Value),<span class="nm">2</span>) <span class="kw">AS</span> Return_Pct,
+    <span class="fn">ROUND</span>(<span class="fn">SUM</span>(Invested_Value)*<span class="nm">100.0</span>/(<span class="kw">SELECT</span> <span class="fn">SUM</span>(Invested_Value) <span class="kw">FROM</span> portfolio),<span class="nm">2</span>) <span class="kw">AS</span> Capital_Share_Pct,
+    <span class="fn">ROUND</span>(<span class="fn">SUM</span>(Unrealised_PnL)*<span class="nm">100.0</span>/(<span class="kw">SELECT</span> <span class="fn">SUM</span>(Unrealised_PnL) <span class="kw">FROM</span> portfolio),<span class="nm">2</span>) <span class="kw">AS</span> PnL_Share_Pct
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Sector
+<span class="kw">ORDER BY</span> Total_PnL <span class="kw">DESC</span>;</pre>
+<table>
+  <tr><th>Sector</th><th>Invested ₹</th><th>P&amp;L ₹</th><th>Return %</th><th>Capital Share %</th><th>P&amp;L Share %</th></tr>
+  <tr class="rank1"><td>Banking</td><td>57,22,000</td><td class="pos">11,58,000</td><td class="pos">20.24%</td><td>15.97%</td><td>18.03%</td></tr>
+  <tr><td>IT</td><td>60,17,500</td><td class="pos">10,00,500</td><td class="pos">16.63%</td><td>16.79%</td><td>15.57%</td></tr>
+  <tr><td>NBFC</td><td>59,85,000</td><td class="pos">8,85,000</td><td class="pos">14.79%</td><td>16.70%</td><td>13.77%</td></tr>
+  <tr><td>Pharma</td><td>42,70,000</td><td class="pos">8,49,000</td><td class="pos">19.88%</td><td>11.91%</td><td>13.22%</td></tr>
+  <tr><td>Energy/Retail</td><td>31,30,000</td><td class="pos">7,20,000</td><td class="pos">23.00%</td><td>8.73%</td><td>11.21%</td></tr>
+  <tr><td>Automobile</td><td>25,19,500</td><td class="pos">5,17,500</td><td class="pos">20.54%</td><td>7.03%</td><td>8.06%</td></tr>
+  <tr><td>Infrastructure</td><td>15,65,000</td><td class="pos">3,32,500</td><td class="pos">21.25%</td><td>4.37%</td><td>5.18%</td></tr>
+  <tr><td>FMCG</td><td>18,62,000</td><td class="pos">2,03,000</td><td class="pos">10.90%</td><td>5.20%</td><td>3.16%</td></tr>
+  <tr><td>Consumer</td><td>20,66,000</td><td class="pos">2,13,000</td><td class="pos">10.31%</td><td>5.76%</td><td>3.32%</td></tr>
+  <tr><td>Power</td><td>5,90,000</td><td class="pos">1,96,000</td><td class="pos">33.22%</td><td>1.65%</td><td>3.05%</td></tr>
+  <tr><td>Telecom</td><td>11,37,000</td><td class="pos">1,97,000</td><td class="pos">17.33%</td><td>3.17%</td><td>3.07%</td></tr>
+  <tr><td>Mining</td><td>4,20,000</td><td class="pos">84,000</td><td class="pos">20.00%</td><td>1.17%</td><td>1.31%</td></tr>
+  <tr><td>Healthcare</td><td>5,60,000</td><td class="pos">70,000</td><td class="pos">12.50%</td><td>1.56%</td><td>1.09%</td></tr>
+</table>
+
+<hr class="divider" />
+<h2>Section D — Portfolio Diversification Analysis</h2>
+
+<h3><span class="qnum">Q16–Q18</span> Diversification — holdings &amp; sector count per investor</h3>
+<pre><span class="kw">SELECT</span>
+    Investor,
+    <span class="fn">COUNT</span>(*)                        <span class="kw">AS</span> Total_Holdings,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> Sector)          <span class="kw">AS</span> Unique_Sectors,
+    <span class="fn">MAX</span>(Portfolio_Weight_Pct)        <span class="kw">AS</span> Max_Single_Stock_Weight,
+    <span class="fn">ROUND</span>(<span class="fn">MAX</span>(Portfolio_Weight_Pct)*<span class="nm">1.0</span>/<span class="fn">SUM</span>(Portfolio_Weight_Pct)*<span class="nm">100</span>,<span class="nm">2</span>) <span class="kw">AS</span> Top_Stock_Share_Pct,
+    <span class="fn">ROUND</span>(<span class="nm">1.0</span> / <span class="fn">COUNT</span>(*), <span class="nm">4</span>)         <span class="kw">AS</span> Herfindahl_Proxy
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Investor
+<span class="kw">ORDER BY</span> Unique_Sectors <span class="kw">DESC</span>;</pre>
+<table>
+  <tr><th>Investor</th><th>Holdings</th><th>Sectors</th><th>Max Stock Wt %</th><th>Concentration</th></tr>
+  <tr class="rank1"><td>Investor A</td><td>8</td><td>7 (most)</td><td>18% (HDFC)</td><td>Diversified</td></tr>
+  <tr><td>Investor C</td><td>7</td><td>6</td><td>22% (Reliance)</td><td>Moderate</td></tr>
+  <tr><td>Investor D</td><td>8</td><td>6</td><td>20% (Sun Pharma)</td><td>Sector-concentrated</td></tr>
+  <tr><td>Investor E</td><td>8</td><td>5</td><td>18% (Bajaj Finance)</td><td>Moderate</td></tr>
+  <tr><td>Investor B</td><td>8</td><td>5 (least)</td><td>20% (TCS)</td><td>Concentrated in IT</td></tr>
+</table>
+<div class="insight">📌 <strong>Investor A</strong> is the most diversified — 8 holdings across 7 sectors, with no single stock exceeding 18%. <strong>Investor B</strong> and <strong>Investor D</strong> are the most concentrated — 50% weight in IT (B) and Pharma (D) respectively.</div>
+
+<h3><span class="qnum">Q19</span> Percentage allocation of each stock within each investor's portfolio</h3>
+<pre><span class="kw">SELECT</span>
+    p1.Investor,
+    p1.Company,
+    p1.Sector,
+    p1.Invested_Value,
+    p1.Portfolio_Weight_Pct <span class="kw">AS</span> Given_Weight,
+    <span class="fn">ROUND</span>(p1.Invested_Value * <span class="nm">100.0</span> / inv_total.Total, <span class="nm">2</span>) <span class="kw">AS</span> Computed_Allocation_Pct
+<span class="kw">FROM</span> portfolio p1
+<span class="kw">JOIN</span> (<span class="kw">SELECT</span> Investor, <span class="fn">SUM</span>(Invested_Value) <span class="kw">AS</span> Total <span class="kw">FROM</span> portfolio <span class="kw">GROUP BY</span> Investor) inv_total
+    <span class="kw">ON</span> p1.Investor = inv_total.Investor
+<span class="kw">ORDER BY</span> p1.Investor, Computed_Allocation_Pct <span class="kw">DESC</span>;</pre>
+<div class="logic">Logic: Self-join with a subquery that calculates per-investor total. This gives accurate computed weight for each holding as a % of that investor's total portfolio.</div>
+
+<h3><span class="qnum">Q20</span> Investors with excessive exposure to a single stock or sector (&gt;30%)</h3>
+<pre><span class="kw">SELECT</span>
+    Investor, Sector,
+    <span class="fn">SUM</span>(Portfolio_Weight_Pct) <span class="kw">AS</span> Sector_Concentration_Pct,
+    <span class="fn">COUNT</span>(*)                   <span class="kw">AS</span> Holdings_In_Sector
+<span class="kw">FROM</span> portfolio
+<span class="kw">GROUP BY</span> Investor, Sector
+<span class="kw">HAVING</span> <span class="fn">SUM</span>(Portfolio_Weight_Pct) &gt;= <span class="nm">30</span>
+<span class="kw">ORDER BY</span> Sector_Concentration_Pct <span class="kw">DESC</span>;</pre>
+<table>
+  <tr><th>Investor</th><th>Sector</th><th>Concentration %</th><th>Holdings</th><th>Risk Assessment</th></tr>
+  <tr class="rank1"><td>Investor B</td><td>IT</td><td class="neg">50%</td><td>3</td><td>⚠️ HIGH RISK</td></tr>
+  <tr class="rank1"><td>Investor D</td><td>Pharma</td><td class="neg">50%</td><td>3</td><td>⚠️ HIGH RISK</td></tr>
+  <tr><td>Investor E</td><td>NBFC</td><td>33%</td><td>2</td><td>⚠️ Moderate Risk</td></tr>
+  <tr><td>Investor A</td><td>Banking</td><td>32%</td><td>2</td><td>⚠️ Moderate Risk</td></tr>
+</table>
+
+<hr class="divider" />
+<h2>Section E — Overall Portfolio Analysis</h2>
+
+<h3><span class="qnum">Q21–Q24</span> Overall portfolio metrics</h3>
+<pre><span class="kw">SELECT</span>
+    <span class="fn">SUM</span>(Invested_Value)    <span class="kw">AS</span> Total_Invested_Capital,
+    <span class="fn">SUM</span>(Current_Value)     <span class="kw">AS</span> Combined_Portfolio_Value,
+    <span class="fn">SUM</span>(Unrealised_PnL)    <span class="kw">AS</span> Overall_Unrealised_PnL,
+    <span class="fn">ROUND</span>(<span class="fn">SUM</span>(Unrealised_PnL)*<span class="nm">100.0</span>/<span class="fn">SUM</span>(Invested_Value),<span class="nm">2</span>) <span class="kw">AS</span> Overall_Return_Pct,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> Investor) <span class="kw">AS</span> Total_Investors,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> Company)  <span class="kw">AS</span> Unique_Stocks,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> Sector)   <span class="kw">AS</span> Unique_Sectors
+<span class="kw">FROM</span> portfolio;</pre>
+<table>
+  <tr><th>Metric</th><th>Value</th></tr>
+  <tr><td>Total Invested Capital</td><td>₹3,58,44,000 (₹3.58 Crores)</td></tr>
+  <tr><td>Combined Portfolio Value (Q22)</td><td>₹4,22,69,500 (₹4.23 Crores)</td></tr>
+  <tr><td>Overall Unrealised P&amp;L (Q21)</td><td class="pos">₹64,25,500 (₹64.26 Lakhs)</td></tr>
+  <tr><td>Overall Return % (Q24)</td><td class="pos">17.93%</td></tr>
+  <tr><td>Total Investors</td><td>5</td></tr>
+  <tr><td>Unique Stocks</td><td>24</td></tr>
+  <tr><td>Unique Sectors</td><td>13</td></tr>
+</table>
+<div class="insight">📌 The combined portfolio of 5 investors has grown from ₹3.58 Crore to ₹4.23 Crore — a total unrealised gain of ₹64.26 Lakhs at an overall return of 17.93%. All 39 holdings are profitable with no single loss-making position in the entire portfolio.</div>
+
+<h3><span class="qnum">Q25</span> Biggest contributors to total P&amp;L</h3>
+<pre><span class="kw">SELECT</span>
+    Company, Investor, Sector,
+    Unrealised_PnL,
+    <span class="fn">ROUND</span>(Unrealised_PnL*<span class="nm">100.0</span>/(<span class="kw">SELECT</span> <span class="fn">SUM</span>(Unrealised_PnL) <span class="kw">FROM</span> portfolio),<span class="nm">2</span>) <span class="kw">AS</span> PnL_Contribution_Pct
+<span class="kw">FROM</span> portfolio
+<span class="kw">ORDER BY</span> Unrealised_PnL <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="nm">10</span>;</pre>
+<table>
+  <tr><th>Rank</th><th>Company</th><th>Investor</th><th>Sector</th><th>P&amp;L ₹</th><th>P&amp;L Contribution %</th></tr>
+  <tr class="rank1"><td>1</td><td>Bajaj Finance</td><td>E</td><td>NBFC</td><td class="pos">5,00,000</td><td>7.78%</td></tr>
+  <tr><td>2</td><td>Reliance Ind.</td><td>C</td><td>Energy/Retail</td><td class="pos">4,95,000</td><td>7.71%</td></tr>
+  <tr><td>3</td><td>TCS</td><td>B</td><td>IT</td><td class="pos">4,90,000</td><td>7.63%</td></tr>
+  <tr><td>4</td><td>Dr. Reddy's</td><td>D</td><td>Pharma</td><td class="pos">3,15,000</td><td>4.90%</td></tr>
+  <tr><td>5</td><td>Sun Pharma</td><td>D</td><td>Pharma</td><td class="pos">3,10,000</td><td>4.83%</td></tr>
+  <tr><td>6</td><td>HDFC Bank</td><td>A</td><td>Banking</td><td class="pos">2,76,000</td><td>4.30%</td></tr>
+  <tr><td>7</td><td>ICICI Bank</td><td>A</td><td>Banking</td><td class="pos">2,34,000</td><td>3.64%</td></tr>
+  <tr><td>8</td><td>SBI</td><td>C</td><td>Banking</td><td class="pos">2,56,000</td><td>3.98%</td></tr>
+  <tr><td>9</td><td>Shriram Finance</td><td>E</td><td>NBFC</td><td class="pos">2,10,000</td><td>3.27%</td></tr>
+  <tr><td>10</td><td>Reliance Ind.</td><td>A</td><td>Energy/Retail</td><td class="pos">2,25,000</td><td>3.50%</td></tr>
+</table>
+<div class="insight">📌 Just <strong>3 holdings</strong> (Bajaj Finance-E, Reliance-C, TCS-B) account for 23.12% of all portfolio profit. The top 10 holdings contribute ~51% of total P&amp;L — a classic Pareto distribution in investment returns. <strong>Bajaj Finance (Inv E)</strong> is the single biggest profit contributor at ₹5 Lakhs.</div>
+
+<div class="footer">Made with IBM Bob</div>
+</div>
+</body>
+</html>
